@@ -54,6 +54,8 @@ public class ResumeService {
 
     private void apply(Resume r, ResumeDto d) {
         r.setTitle(d.title() == null || d.title().isBlank() ? "Untitled resume" : d.title());
+        r.setTemplate(d.template() == null || d.template().isBlank() ? "classic" : d.template());
+        r.setColor(d.color() != null && d.color().matches("^#[0-9a-fA-F]{6}$") ? d.color() : null);
         r.setFullName(d.fullName());
         r.setEmail(d.email());
         r.setPhone(d.phone());
@@ -79,7 +81,8 @@ public class ResumeService {
     }
 
     private ResumeDto toDto(Resume r) {
-        return new ResumeDto(r.getId(), r.getTitle(), r.getFullName(), r.getEmail(), r.getPhone(), r.getLocation(),
+        return new ResumeDto(r.getId(), r.getTitle(),
+                r.getTemplate() == null ? "classic" : r.getTemplate(), r.getColor(), r.getFullName(), r.getEmail(), r.getPhone(), r.getLocation(),
                 r.getSummary(),
                 r.getExperiences().stream().map(e -> new ExperienceDto(e.getCompany(), e.getRole(),
                         e.getStartDate(), e.getEndDate(), e.getDescription())).toList(),

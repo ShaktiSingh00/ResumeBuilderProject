@@ -17,7 +17,7 @@ public final class Dtos {
 
     public record ExperienceDto(String company, String role, String startDate, String endDate, String description) {}
     public record EducationDto(String school, String degree, String startDate, String endDate) {}
-    public record ResumeDto(Long id, String title, String fullName, String email, String phone, String location,
+    public record ResumeDto(Long id, String title, String template, String color, String fullName, String email, String phone, String location,
                             String summary, List<ExperienceDto> experiences, List<EducationDto> educations,
                             List<String> skills) {}
 

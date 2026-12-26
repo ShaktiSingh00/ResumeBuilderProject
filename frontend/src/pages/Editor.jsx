@@ -4,6 +4,8 @@ import api from '../api'
 import { useAuth } from '../AuthContext'
 import Preview from '../components/Preview'
 import { payForPremium } from '../razorpay'
+import TemplatePicker from '../components/TemplatePicker'
+import ColorSwatches from '../components/ColorSwatches'
 
 const emptyExp = { company: '', role: '', startDate: '', endDate: '', description: '' }
 const emptyEdu = { school: '', degree: '', startDate: '', endDate: '' }
@@ -63,6 +65,13 @@ export default function Editor() {
           <input className="title" value={r.title || ''} onChange={set('title')} placeholder="Resume title" />
           <span className="muted">{msg}</span>
         </div>
+
+        <section className="card">
+          <h3>Template</h3>
+          <TemplatePicker selected={r.template || 'classic'} color={r.color} onSelect={(t) => setR({ ...r, template: t })} />
+          <h4 className="lbl">Colour</h4>
+          <ColorSwatches value={r.color} onChange={(c) => setR({ ...r, color: c })} />
+        </section>
 
         <section className="card">
           <h3>Personal</h3>

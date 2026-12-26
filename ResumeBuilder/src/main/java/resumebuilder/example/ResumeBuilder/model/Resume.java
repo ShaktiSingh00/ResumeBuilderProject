@@ -18,6 +18,10 @@ public class Resume {
     private User user;
 
     private String title;
+    /** classic | modern | minimal */
+    private String template = "classic";
+    /** optional accent colour, e.g. #1e3a8a */
+    private String color;
     private String fullName;
     private String email;
     private String phone;

@@ -1,17 +1,14 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import api from '../api'
+import Preview from '../components/Preview'
+import { SAMPLE } from '../components/TemplatePicker'
 
 export default function Dashboard() {
   const [resumes, setResumes] = useState([])
-  const nav = useNavigate()
 
   useEffect(() => { api.get('/resumes').then((r) => setResumes(r.data)) }, [])
 
-  const create = async () => {
-    const { data } = await api.post('/resumes', { title: 'My resume', experiences: [], educations: [], skills: [] })
-    nav(`/resume/${data.id}`)
-  }
   const remove = async (id) => {
     if (!confirm('Delete this resume?')) return
     await api.delete(`/resumes/${id}`)
@@ -19,24 +16,22 @@ export default function Dashboard() {
   }
 
   return (
-    <>
-      <div className="row between">
-        <h2>Your resumes</h2>
-        <button className="btn" onClick={create}>+ New resume</button>
-      </div>
-      {resumes.length === 0 && <p className="muted">No resumes yet.</p>}
-      <div className="grid">
-        {resumes.map((r) => (
-          <div className="card" key={r.id}>
-            <h3>{r.title}</h3>
-            <p className="muted">{r.fullName || 'No name yet'}</p>
-            <div className="row">
-              <Link className="btn" to={`/resume/${r.id}`}>Edit</Link>
-              <button className="btn ghost" onClick={() => remove(r.id)}>Delete</button>
-            </div>
+    <div className="dash">
+      <Link to="/templates" className="rcard add">
+        <span className="plus">⊕</span>
+        <b>Add New Resume</b>
+      </Link>
+      {resumes.map((r) => (
+        <div className="rcard" key={r.id}>
+          <Link to={`/resume/${r.id}`} className="rthumb"><Preview r={r.fullName ? r : { ...SAMPLE, template: r.template, color: r.color }} /></Link>
+          <b>{r.title}</b>
+          <span className="muted">{r.fullName || 'Empty · sample preview'}</span>
+          <div className="row">
+            <Link className="btn small" to={`/resume/${r.id}`}>Edit</Link>
+            <button className="btn small ghost" onClick={() => remove(r.id)}>Delete</button>
           </div>
-        ))}
-      </div>
-    </>
+        </div>
+      ))}
+    </div>
   )
 }
