@@ -27,9 +27,9 @@ export default function Preview({ r }) {
   </>
   const skillsBlock = skills.length > 0 && <><h4>SKILLS</h4><p>{skills.join(', ')}</p></>
 
-  if (t === 'sidebar') {
+  if (t === 'sidebar' || t === 'creative') {
     return (
-      <aside className="preview tpl-sidebar" style={st}>
+      <aside className={`preview tpl-${t === 'creative' ? 'creative' : 'sidebar'}`} style={st}>
         <div className="side">
           <h1>{name}</h1>
           {contact.map((c) => <p key={c}>{c}</p>)}
@@ -39,10 +39,10 @@ export default function Preview({ r }) {
       </aside>
     )
   }
-  if (t === 'executive') {
+  if (t === 'executive' || t === 'bold') {
     return (
-      <aside className="preview tpl-executive" style={st}>
-        <div className="banner"><h1>{name}</h1><p>{contact.join('  |  ')}</p></div>
+      <aside className={`preview tpl-${t}`} style={st}>
+        <div className="banner"><h1>{name}</h1>{t === 'bold' ? <p>{contact.map((c) => <span key={c}>{c}<br /></span>)}</p> : <p>{contact.join('  |  ')}</p>}</div>
         <div className="body">{summary}{exp}{edu}{skillsBlock}</div>
       </aside>
     )

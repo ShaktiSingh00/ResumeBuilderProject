@@ -22,6 +22,8 @@ public class Resume {
     private String template = "classic";
     /** optional accent colour, e.g. #1e3a8a */
     private String color;
+    /** set on every create/update; shown as "Last Updated" on the dashboard */
+    private java.time.Instant updatedAt;
     private String fullName;
     private String email;
     private String phone;

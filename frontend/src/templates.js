@@ -5,6 +5,8 @@ export const TEMPLATES = [
   { id: 'minimal', name: 'Minimal', desc: 'Centered, clean and simple', columns: 1, graphics: false, ats: true },
   { id: 'executive', name: 'Executive', desc: 'Bold header banner, corporate', columns: 1, graphics: true, ats: false },
   { id: 'sidebar', name: 'Sidebar', desc: 'Two columns with a side panel', columns: 2, graphics: true, ats: false },
+  { id: 'bold', name: 'Bold', desc: 'Accent header band, contact on the right', columns: 1, graphics: true, ats: false },
+  { id: 'creative', name: 'Creative', desc: 'Soft tinted side panel on the right', columns: 2, graphics: true, ats: false },
   { id: 'elegant', name: 'Elegant', desc: 'Serif type with fine rules', columns: 1, graphics: false, ats: true },
 ]
 

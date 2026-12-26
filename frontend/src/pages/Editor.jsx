@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import api from '../api'
 import { useAuth } from '../AuthContext'
 import Preview from '../components/Preview'
 import { payForPremium } from '../razorpay'
+import { errText } from '../pdf'
 import TemplatePicker from '../components/TemplatePicker'
 import ColorSwatches from '../components/ColorSwatches'
+import { TEMPLATES } from '../templates'
 
 const emptyExp = { company: '', role: '', startDate: '', endDate: '', description: '' }
 const emptyEdu = { school: '', degree: '', startDate: '', endDate: '' }
@@ -13,10 +15,23 @@ const emptyEdu = { school: '', degree: '', startDate: '', endDate: '' }
 export default function Editor() {
   const { id } = useParams()
   const { user, setUser } = useAuth()
-  const [r, setR] = useState(null)
+  const isNew = !id // the /resume/new route has no :id param
+  const [params] = useSearchParams()
+  const nav = useNavigate()
+  const [r, setR] = useState(() => {
+    if (!isNew) return null
+    const tpl = params.get('template') || 'classic'
+    const name = TEMPLATES.find((t) => t.id === tpl)?.name || 'My'
+    return {
+      title: `${name} resume`, template: tpl, color: params.get('color') || null,
+      fullName: user.name || '', email: user.email || '', phone: '', location: '', summary: '',
+      experiences: [{ ...emptyExp }], educations: [{ ...emptyEdu }], skills: [],
+    }
+  })
   const [msg, setMsg] = useState('')
+  const [saving, setSaving] = useState(false)
 
-  useEffect(() => { api.get(`/resumes/${id}`).then((x) => setR(x.data)) }, [id])
+  useEffect(() => { if (!isNew) api.get(`/resumes/${id}`).then((x) => setR(x.data)) }, [id, isNew])
   if (!r) return <p className="center">Loading…</p>
 
   const set = (k) => (e) => setR({ ...r, [k]: e.target.value })
@@ -25,11 +40,32 @@ export default function Editor() {
   const add = (list, empty) => setR({ ...r, [list]: [...r[list], { ...empty }] })
   const del = (list, i) => setR({ ...r, [list]: r[list].filter((_, j) => j !== i) })
 
+  const create = async () => {
+    if (!r.fullName?.trim()) { setMsg('Please enter your full name'); return }
+    const clean = {
+      ...r,
+      experiences: r.experiences.filter((x) => x.company || x.role || x.description),
+      educations: r.educations.filter((x) => x.school || x.degree),
+      skills: r.skills.map((s) => s.trim()).filter(Boolean),
+    }
+    const { data } = await api.post('/resumes', clean)
+    nav(`/resume/${data.id}`, { replace: true })
+  }
+
   const save = async () => {
-    const { data } = await api.put(`/resumes/${id}`, r)
-    setR(data)
-    setMsg('Saved ✓')
-    setTimeout(() => setMsg(''), 2000)
+    setSaving(true)
+    setMsg('')
+    try {
+      const { data } = await api.put(`/resumes/${id}`, r)
+      setR(data)
+      setMsg('✓ Saved to your account')
+    } catch (e) {
+      setMsg(`Could not save: ${errText(e)}`)
+      throw e
+    } finally {
+      setSaving(false)
+      setTimeout(() => setMsg(''), 4000)
+    }
   }
 
   const download = async () => {
@@ -62,8 +98,9 @@ export default function Editor() {
     <div className="editor">
       <div className="form">
         <div className="row between">
+          {!isNew && <Link to="/my-resumes" className="back">← My Resumes</Link>}
+          {isNew && <h2 className="new-h">Create your resume — fill in your details</h2>}
           <input className="title" value={r.title || ''} onChange={set('title')} placeholder="Resume title" />
-          <span className="muted">{msg}</span>
         </div>
 
         <section className="card">
@@ -123,10 +160,20 @@ export default function Editor() {
             onBlur={() => setR({ ...r, skills: r.skills.map((s) => s.trim()).filter(Boolean) })} />
         </section>
 
-        <div className="row">
-          <button className="btn" onClick={save}>Save</button>
-          <button className="btn" onClick={download}>Download PDF</button>
-          {!user.premium && <button className="btn pay" onClick={pay}>Unlock PDF — ₹499</button>}
+        <div className="row actions">
+          {isNew ? (
+            <>
+              <button className="btn big" onClick={create}>Create resume</button>
+              <button className="btn ghost" onClick={() => nav('/dashboard')}>Cancel</button>
+            </>
+          ) : (
+            <>
+              <button className="btn" disabled={saving} onClick={() => save().catch(() => {})}>{saving ? 'Saving…' : 'Save'}</button>
+              <button className="btn" onClick={download}>Download PDF</button>
+              {!user.premium && <button className="btn pay" onClick={pay}>Unlock PDF — ₹499</button>}
+            </>
+          )}
+          {msg && <span className={`msg ${msg.startsWith('✓') ? 'ok' : 'bad'}`}>{msg}</span>}
         </div>
       </div>
       <Preview r={r} />

@@ -55,6 +55,7 @@ public class ResumeService {
     private void apply(Resume r, ResumeDto d) {
         r.setTitle(d.title() == null || d.title().isBlank() ? "Untitled resume" : d.title());
         r.setTemplate(d.template() == null || d.template().isBlank() ? "classic" : d.template());
+        r.setUpdatedAt(java.time.Instant.now());
         r.setColor(d.color() != null && d.color().matches("^#[0-9a-fA-F]{6}$") ? d.color() : null);
         r.setFullName(d.fullName());
         r.setEmail(d.email());
@@ -88,6 +89,7 @@ public class ResumeService {
                         e.getStartDate(), e.getEndDate(), e.getDescription())).toList(),
                 r.getEducations().stream().map(e -> new EducationDto(e.getSchool(), e.getDegree(),
                         e.getStartDate(), e.getEndDate())).toList(),
-                new ArrayList<>(r.getSkills()));
+                new ArrayList<>(r.getSkills()),
+                r.getUpdatedAt() == null ? null : r.getUpdatedAt().toString());
     }
 }

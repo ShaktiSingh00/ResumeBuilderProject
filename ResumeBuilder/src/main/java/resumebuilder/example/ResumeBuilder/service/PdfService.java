@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 
-/** Renders a resume to PDF. Templates: classic, modern, minimal, executive, sidebar, elegant. */
+/** Renders a resume to PDF. Templates: classic, modern, minimal, executive, sidebar, elegant, bold, creative. */
 @Service
 public class PdfService {
     private static final Color NAVY = new Color(15, 23, 42);
@@ -33,25 +33,29 @@ public class PdfService {
     public byte[] render(ResumeDto r) {
         String t = r.template() == null ? "classic" : r.template();
         Color custom = r.color() != null && r.color().matches("^#[0-9a-fA-F]{6}$") ? Color.decode(r.color()) : null;
-        Color panel = custom != null ? custom : SIDEBAR;
+        boolean creative = t.equals("creative");
+        Color creativeAccent = pick(custom, new Color(124, 58, 237));
+        Color panel = creative ? tint(creativeAccent) : (custom != null ? custom : SIDEBAR);
         ByteArrayOutputStream out = new ByteArrayOutputStream();
-        boolean full = t.equals("sidebar") || t.equals("executive");
+        boolean full = t.equals("sidebar") || t.equals("executive") || t.equals("bold") || creative;
         Document doc = full ? new Document(PageSize.A4, 0, 0, 0, 30) : new Document(PageSize.A4, 40, 40, 40, 40);
         PdfWriter writer = PdfWriter.getInstance(doc, out);
-        if (t.equals("sidebar")) {
+        if (t.equals("sidebar") || creative) {
             writer.setPageEvent(new PdfPageEventHelper() {
                 @Override public void onEndPage(PdfWriter w, Document d) {
                     PdfContentByte cb = w.getDirectContentUnder();
                     cb.setColorFill(panel);
-                    cb.rectangle(0, 0, 200, d.getPageSize().getHeight());
+                    cb.rectangle(creative ? d.getPageSize().getWidth() - 200 : 0, 0, 200, d.getPageSize().getHeight());
                     cb.fill();
                 }
             });
         }
         doc.open();
         switch (t) {
-            case "executive" -> executive(doc, r, custom != null ? custom : NAVY);
-            case "sidebar" -> sidebar(doc, r, panel);
+            case "executive" -> executive(doc, r, custom != null ? custom : NAVY, false);
+            case "bold" -> executive(doc, r, pick(custom, new Color(37, 99, 235)), true);
+            case "sidebar" -> sidebar(doc, r, panel, false, creativeAccent);
+            case "creative" -> sidebar(doc, r, panel, true, creativeAccent);
             case "modern" -> simple(doc, r, style(Font.HELVETICA, pick(custom, new Color(5, 150, 105)), pick(custom, new Color(5, 150, 105)), false, false));
             case "minimal" -> simple(doc, r, style(Font.HELVETICA, pick(custom, Color.DARK_GRAY), Color.BLACK, true, false));
             case "elegant" -> simple(doc, r, style(Font.TIMES_ROMAN, pick(custom, new Color(120, 53, 15)), Color.BLACK, true, true));
@@ -73,17 +77,31 @@ public class PdfService {
         body(doc::add, r, s, true);
     }
 
-    private void executive(Document doc, ResumeDto r, Color navy) {
+    private void executive(Document doc, ResumeDto r, Color navy, boolean split) {
         Style s = style(Font.HELVETICA, navy, Color.WHITE, false, true);
-        PdfPTable banner = new PdfPTable(1);
+        Font light = new Font(Font.HELVETICA, 10, Font.NORMAL, new Color(226, 232, 240));
+        PdfPTable banner = split ? new PdfPTable(new float[]{55, 45}) : new PdfPTable(1);
         banner.setWidthPercentage(100);
         PdfPCell cell = new PdfPCell();
         cell.setBackgroundColor(navy);
         cell.setBorder(Rectangle.NO_BORDER);
         cell.setPadding(30);
         cell.addElement(new Paragraph(nz(r.fullName()), s.name()));
-        cell.addElement(new Paragraph(contact(r), new Font(Font.HELVETICA, 10, Font.NORMAL, new Color(203, 213, 225))));
+        if (!split) cell.addElement(new Paragraph(contact(r), light));
         banner.addCell(cell);
+        if (split) {
+            PdfPCell right = new PdfPCell();
+            right.setBackgroundColor(navy);
+            right.setBorder(Rectangle.NO_BORDER);
+            right.setPadding(30);
+            right.setPaddingTop(36);
+            Stream.of(r.email(), r.phone(), r.location()).filter(PdfService::has).forEach(x -> {
+                Paragraph p = new Paragraph(x, light);
+                p.setAlignment(Element.ALIGN_RIGHT);
+                right.addElement(p);
+            });
+            banner.addCell(right);
+        }
         doc.add(banner);
 
         PdfPTable content = new PdfPTable(1);
@@ -96,16 +114,18 @@ public class PdfService {
         doc.add(content);
     }
 
-    private void sidebar(Document doc, ResumeDto r, Color panel) {
-        Font white = new Font(Font.HELVETICA, 10, Font.NORMAL, Color.WHITE);
-        Font light = new Font(Font.HELVETICA, 12, Font.BOLD, new Color(147, 197, 253));
-        PdfPTable table = new PdfPTable(new float[]{200, 395});
+    /** Two-column layout. rightPanel = true puts the coloured panel on the right with dark text (creative). */
+    private void sidebar(Document doc, ResumeDto r, Color panel, boolean rightPanel, Color accent) {
+        Color ink = rightPanel ? new Color(31, 41, 55) : Color.WHITE;
+        Font white = new Font(Font.HELVETICA, 10, Font.NORMAL, ink);
+        Font light = new Font(Font.HELVETICA, 12, Font.BOLD, rightPanel ? accent : new Color(147, 197, 253));
+        PdfPTable table = new PdfPTable(rightPanel ? new float[]{395, 200} : new float[]{200, 395});
         table.setWidthPercentage(100);
 
         PdfPCell left = new PdfPCell();
         left.setBorder(Rectangle.NO_BORDER);
         left.setPadding(20);
-        left.addElement(new Paragraph(nz(r.fullName()), new Font(Font.HELVETICA, 20, Font.BOLD, Color.WHITE)));
+        left.addElement(new Paragraph(nz(r.fullName()), new Font(Font.HELVETICA, 20, Font.BOLD, rightPanel ? accent : Color.WHITE)));
         Paragraph gap = new Paragraph(" ", white);
         left.addElement(gap);
         Stream.of(r.email(), r.phone(), r.location()).filter(PdfService::has)
@@ -121,11 +141,11 @@ public class PdfService {
         PdfPCell right = new PdfPCell();
         right.setBorder(Rectangle.NO_BORDER);
         right.setPadding(25);
-        Style s = style(Font.HELVETICA, panel, Color.BLACK, false, false);
+        Style s = style(Font.HELVETICA, rightPanel ? accent : panel, Color.BLACK, false, false);
         body(right::addElement, r, s, false);
 
-        table.addCell(left);
-        table.addCell(right);
+        if (rightPanel) { table.addCell(right); table.addCell(left); }
+        else { table.addCell(left); table.addCell(right); }
         doc.add(table);
     }
 
@@ -176,6 +196,10 @@ public class PdfService {
             Paragraph sp = new Paragraph(" ", new Font(Font.HELVETICA, 4));
             out.accept(sp);
         }
+    }
+
+    private static Color tint(Color c) {
+        return new Color((int) (c.getRed() * .15 + 255 * .85), (int) (c.getGreen() * .15 + 255 * .85), (int) (c.getBlue() * .15 + 255 * .85));
     }
 
     private static Color pick(Color custom, Color fallback) { return custom != null ? custom : fallback; }

@@ -2,15 +2,12 @@ import { Link, Navigate } from 'react-router-dom'
 import { useAuth } from '../AuthContext'
 import Preview from '../components/Preview'
 import { SAMPLE } from '../components/TemplatePicker'
-import { TEMPLATES } from '../templates'
 
 const FEATURES = [
-  ['👁', 'Live Preview', 'Watch your resume update as you type, in the exact template you picked.'],
-  ['🎨', '6 Template Designs', 'Classic, Modern, Minimal, Executive, Sidebar and Elegant layouts.'],
-  ['🌈', 'Custom Colours', 'Nine accent colours that recolour the preview and the PDF.'],
-  ['📄', 'PDF Download', 'Generate a clean, print-ready PDF of any resume in one click.'],
-  ['🔒', 'Secure Accounts', 'JWT login with BCrypt-hashed passwords keeps your data private.'],
-  ['💾', 'Save & Edit Anytime', 'Keep several resumes and come back to change them whenever you like.'],
+  ['✨', 'Live preview', 'Watch your resume update as you type, in the exact template you picked.'],
+  ['🎯', 'ATS-friendly templates', 'Plain single-column layouts that applicant tracking systems read cleanly.'],
+  ['🎨', 'Custom colours', 'Nine accent colours that recolour both the preview and the PDF.'],
+  ['📄', 'PDF export', 'A clean, print-ready PDF of any resume with one click.'],
 ]
 const FREE = ['6 professional templates', 'Live preview editor', '9 accent colours', 'Save and edit anytime']
 const PREMIUM = ['Everything in Free', 'PDF download', 'Template and colour carried into the PDF', 'One-time payment, no subscription']
@@ -21,34 +18,25 @@ export default function Landing() {
 
   return (
     <div className="hp">
-      <section className="hp-hero wrap">
-        <div>
-          <span className="trust">☆ Free to build and preview</span>
-          <h1>Build Your<br /><span className="grad">Dream Resume</span><br />in Minutes</h1>
-          <p>Create stunning, professional resumes with a live-preview builder.
-            Stand out from the crowd and land your dream job faster.</p>
+      <section className="rh">
+        <div className="rh-text">
+          <h1>Build a resume<br />that <span className="blue">stands out</span></h1>
+          <p>Choose a template, fill in your details with a live preview, and download a polished PDF.
+            Switch layouts and colours any time without retyping.</p>
           <div className="row">
-            <Link to="/register" className="btn big">Start Building Now →</Link>
-            <Link to="/templates" className="btn-out">View Templates</Link>
+            <Link to="/register" className="rbtn">Create my resume</Link>
+            <Link to="/templates" className="rbtn light">Browse templates</Link>
           </div>
-          <div className="stats">
-            <div><b>6</b><span>Templates</span></div>
-            <div><b>9</b><span>Colours</span></div>
-            <div><b>PDF</b><span>Export</span></div>
-            <div><b>₹499</b><span>One-time</span></div>
-          </div>
+          <ul className="ticks">
+            <li>Free to build and preview</li>
+            <li>₹499 once to download the PDF</li>
+          </ul>
         </div>
-        <div className="mock">
-          <div className="mock-top"><b>Resume Builder</b><span>● ● ●</span></div>
-          <div className="mock-grid">
-            <div className="cell add"><i>+</i><small>Add New Resume</small></div>
-            {TEMPLATES.slice(0, 5).map((t) => (
-              <div className="cell" key={t.id}>
-                <div className="cthumb"><Preview r={{ ...SAMPLE, template: t.id }} /></div>
-                <small>{t.name}</small>
-              </div>
-            ))}
-          </div>
+        <div className="rh-art">
+          <div className="rh-card"><Preview r={{ ...SAMPLE, template: 'classic', color: '#2563eb' }} /></div>
+          <span className="fchip c1">ATS-friendly</span>
+          <span className="fchip c2">9 colours</span>
+          <span className="fchip c3">Live preview</span>
         </div>
       </section>
 
